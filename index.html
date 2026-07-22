@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gr00t Metadata Editor Tool</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --window-bg: #1e293b;
+            --card-bg: #334155;
+            --border-color: #475569;
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary-color: #10b981;
+            --primary-hover: #059669;
+            --primary-disabled: #475569;
+            --danger-color: #ef4444;
+            --danger-hover: #dc2626;
+            --btn-secondary: #475569;
+            --btn-secondary-hover: #64748b;
+            --selected-bg: rgba(16, 185, 129, 0.2);
+            --selected-border: #10b981;
+            --input-bg: #0f172a;
+            --focus-ring: #3b82f6;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .window {
+            background: var(--window-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            width: 460px;
+            min-height: 600px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+            padding: 24px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        h1 {
+            font-size: 18px;
+            text-align: center;
+            margin: 0 0 4px 0;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            color: #fff;
+        }
+
+        fieldset {
+            border: 1px solid var(--border-color);
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
+            padding: 14px;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        legend {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 700;
+            color: var(--text-muted);
+            padding: 0 8px;
+        }
+
+        .form-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .form-row label {
+            width: 120px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            font-family: monospace;
+        }
+
+        .form-row input {
+            flex: 1;
+            padding: 8px 12px;
+            font-size: 13px;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .form-row input:focus {
+            border-color: var(--focus-ring);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+        }
+
+        .form-row input::placeholder {
+            color: #475569;
+        }
+
+        .label-bold {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .tree-container {
+            border: 1px solid var(--border-color);
+            background: var(--input-bg);
+            min-height: 120px;
+            max-height: 160px;
+            overflow-y: auto;
+            font-size: 13px;
+            border-radius: 6px;
+            user-select: none;
+        }
+
+        .tree-item {
+            padding: 8px 12px;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+            transition: background-color 0.15s ease, color 0.15s ease;
+            color: var(--text-muted);
+        }
+
+        .tree-item:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-color);
+        }
+
+        .tree-item.selected {
+            background-color: var(--selected-bg);
+            color: #fff;
+            border-left: 3px solid var(--selected-border);
+            padding-left: 9px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-row button {
+            flex: 1;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            background: var(--btn-secondary);
+            color: var(--text-color);
+            transition: background-color 0.15s ease, transform 0.05s ease;
+        }
+
+        .btn-row button:hover {
+            background: var(--btn-secondary-hover);
+        }
+
+        .btn-row button:active {
+            transform: scale(0.98);
+        }
+
+        #removeSelectedBtn, #removeAllBtn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: #f87171;
+        }
+
+        #removeSelectedBtn:hover, #removeAllBtn:hover {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: var(--danger-color);
+        }
+
+        #applyBtn {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 600;
+            border: none;
+            padding: 10px;
+            font-size: 13px;
+        }
+
+        #applyBtn:hover:not(:disabled) {
+            background-color: var(--primary-hover);
+        }
+
+        #applyBtn:disabled {
+            background-color: var(--primary-disabled);
+            color: var(--text-muted);
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status-bar {
+            font-size: 12px;
+            text-align: center;
+            color: var(--text-muted);
+            margin-top: auto;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="window" id="dropZone">
+        <h1>Gr00t Metadata Editor</h1>
+
+        <fieldset>
+            <legend>Session Fields</legend>
+            <div class="form-row">
+                <label for="session.operator">operator</label>
+                <input type="text" id="session.operator" data-field="session.operator" placeholder="session.operator">
+            </div>
+            <div class="form-row">
+                <label for="session.description">description</label>
+                <input type="text" id="session.description" data-field="session.description" placeholder="session.description">
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Config Fields</legend>
+            <div class="form-row">
+                <label for="config.description">description</label>
+                <input type="text" id="config.description" data-field="config.description" placeholder="config.description">
+            </div>
+            <div class="form-row">
+                <label for="config.operator">operator</label>
+                <input type="text" id="config.operator" data-field="config.operator" placeholder="config.operator">
+            </div>
+            <div class="form-row">
+                <label for="config.data_collector">data_collector</label>
+                <input type="text" id="config.data_collector" data-field="config.data_collector" placeholder="config.data_collector">
+            </div>
+        </fieldset>
+
+        <div class="label-bold">Loaded Folders / Files:</div>
+        <div class="tree-container" id="treeWidget"></div>
+
+        <div class="btn-row">
+            <button id="removeSelectedBtn">Remove Selected</button>
+            <button id="removeAllBtn">Remove All</button>
+        </div>
+
+        <div class="btn-row">
+            <button id="loadFileBtn">Load JSON File(s)</button>
+            <button id="loadFolderBtn">Load Folder (Batch)</button>
+            <button id="applyBtn" disabled>Apply Changes</button>
+        </div>
+
+        <div class="status-bar" id="statusBar">Drag & Drop folders or JSON files here.</div>
+    </div>
+
+    <script>
+        const FIELDS_IN_ORDER = [
+            "session.operator",
+            "session.description",
+            "config.description",
+            "config.operator",
+            "config.data_collector"
+        ];
+
+        /*
+            These paths should always be written as floats when they are whole numbers.
+
+            Example:
+            30   becomes 30.0
+            20   becomes 20.0
+            120  becomes 120.0
+            40   becomes 40.0
+
+            Other integer fields stay untouched.
+
+            Example:
+            config.frequency stays 20
+            config.camera.capture_fps stays 30
+            config.robot_controller.frequency stays 120
+            config.hand_controller.frequency stays 40
+        */
+        const FORCE_FLOAT_PATHS = new Set([
+            "modalities.video.ego_view.fps",
+            "embodiment.record_frequency",
+            "embodiment.body_controller_frequency",
+            "embodiment.hand_controller_frequency"
+        ]);
+
+        let loadedItems = [];
+        let selectedItems = [];
+        let currentFiles = [];
+        let isDirty = false;
+
+        const treeWidget = document.getElementById('treeWidget');
+        const statusBar = document.getElementById('statusBar');
+        const applyBtn = document.getElementById('applyBtn');
+        const inputs = document.querySelectorAll('input[data-field]');
+        const dropZone = document.getElementById('dropZone');
+
+        inputs.forEach(input => {
+            input.addEventListener('input', () => {
+                markDirty(true);
+            });
+        });
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+        });
+
+        dropZone.addEventListener('drop', async (e) => {
+            e.preventDefault();
+
+            if (e.dataTransfer.items) {
+                for (let item of e.dataTransfer.items) {
+                    if (item.kind === 'file') {
+                        if (typeof item.getAsFileSystemHandle === 'function') {
+                            const handle = await item.getAsFileSystemHandle();
+                            await processHandle(handle);
+                        } else {
+                            const file = item.getAsFile();
+                            if (file) await processFileObject(file);
+                        }
+                    }
+                }
+            }
+
+            updateUI();
+        });
+
+        document.getElementById('loadFileBtn').addEventListener('click', async () => {
+            try {
+                if (window.showOpenFilePicker) {
+                    const handles = await window.showOpenFilePicker({
+                        types: [
+                            {
+                                description: 'JSON Files',
+                                accept: {
+                                    'application/json': ['.json']
+                                }
+                            }
+                        ],
+                        multiple: true
+                    });
+
+                    for (let handle of handles) {
+                        await processHandle(handle);
+                    }
+                } else {
+                    const input = document.createElement('input');
+                    input.type = 'file';
+                    input.multiple = true;
+                    input.accept = '.json';
+
+                    input.onchange = async (e) => {
+                        for (let file of e.target.files) {
+                            await processFileObject(file);
+                        }
+
+                        updateUI();
+                    };
+
+                    input.click();
+                }
+
+                updateUI();
+            } catch (err) {
+                console.log("Picker cancelled or not supported", err);
+            }
+        });
+
+        document.getElementById('loadFolderBtn').addEventListener('click', async () => {
+            try {
+                if (window.showDirectoryPicker) {
+                    const handle = await window.showDirectoryPicker();
+                    await processHandle(handle);
+                } else {
+                    const input = document.createElement('input');
+                    input.type = 'file';
+                    input.webkitdirectory = true;
+
+                    input.onchange = async (e) => {
+                        await processLegacyFolder(e.target.files);
+                        updateUI();
+                    };
+
+                    input.click();
+                }
+
+                updateUI();
+            } catch (err) {
+                console.log("Picker cancelled or not supported", err);
+            }
+        });
+
+        async function processHandle(handle) {
+            if (loadedItems.some(item => item.name === handle.name)) return;
+
+            let fileObjects = [];
+
+            if (handle.kind === 'file' && handle.name.endsWith('.json')) {
+                const file = await handle.getFile();
+                fileObjects.push({ file, handle });
+            } else if (handle.kind === 'directory') {
+                await scanDirectoryHandle(handle, fileObjects);
+            }
+
+            if (fileObjects.length > 0) {
+                loadedItems.push({
+                    name: handle.name,
+                    type: handle.kind,
+                    count: fileObjects.length,
+                    fileObjects: fileObjects
+                });
+            }
+        }
+
+        async function scanDirectoryHandle(dirHandle, list) {
+            for await (const entry of dirHandle.values()) {
+                if (entry.kind === 'file' && (entry.name === 'metadata.json' || entry.name.endsWith('.json'))) {
+                    const file = await entry.getFile();
+                    list.push({ file, handle: entry });
+                } else if (entry.kind === 'directory') {
+                    await scanDirectoryHandle(entry, list);
+                }
+            }
+        }
+
+        async function processFileObject(file) {
+            if (loadedItems.some(item => item.name === file.name)) return;
+
+            if (file.name.endsWith('.json')) {
+                loadedItems.push({
+                    name: file.name,
+                    type: 'file',
+                    count: 1,
+                    fileObjects: [
+                        {
+                            file,
+                            handle: null
+                        }
+                    ]
+                });
+            }
+        }
+
+        async function processLegacyFolder(files) {
+            if (files.length === 0) return;
+
+            let fileObjects = [];
+            let folderName = files[0].webkitRelativePath.split('/')[0] || "Folder";
+
+            if (loadedItems.some(item => item.name === folderName)) return;
+
+            for (let file of files) {
+                if (file.name === 'metadata.json' || file.name.endsWith('.json')) {
+                    fileObjects.push({
+                        file,
+                        handle: null
+                    });
+                }
+            }
+
+            if (fileObjects.length > 0) {
+                loadedItems.push({
+                    name: folderName,
+                    type: 'directory',
+                    count: fileObjects.length,
+                    fileObjects: fileObjects
+                });
+            }
+        }
+
+        function updateUI() {
+            treeWidget.innerHTML = '';
+
+            loadedItems.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = `tree-item ${selectedItems.includes(index) ? 'selected' : ''}`;
+
+                const suffix = item.type === 'directory'
+                    ? ` (${item.count} JSON files)`
+                    : ' (1 JSON file)';
+
+                div.textContent = item.name + suffix;
+
+                div.addEventListener('click', (e) => handleSelection(index, e));
+                treeWidget.appendChild(div);
+            });
+
+            if (loadedItems.length === 0) {
+                statusBar.textContent = "No folder/item loaded.";
+            } else {
+                statusBar.textContent = `${loadedItems.length} Folder/item(s) loaded.`;
+            }
+
+            updateApplyButtonState();
+        }
+
+        async function handleSelection(index, event) {
+            if (isDirty && currentFiles.length > 0) {
+                if (!confirm("You have unsaved changes.\nDo you want to switch without saving?")) {
+                    return;
+                }
+            }
+
+            if (event.ctrlKey || event.metaKey) {
+                if (selectedItems.includes(index)) {
+                    selectedItems = selectedItems.filter(i => i !== index);
+                } else {
+                    selectedItems.push(index);
+                }
+            } else {
+                selectedItems = [index];
+            }
+
+            currentFiles = [];
+
+            selectedItems.forEach(idx => {
+                currentFiles.push(...loadedItems[idx].fileObjects);
+            });
+
+            if (currentFiles.length > 0) {
+                await loadMultipleMetadata();
+            } else {
+                clearInputs();
+                markDirty(false);
+            }
+
+            updateUI();
+        }
+
+        async function loadMultipleMetadata() {
+            let allValues = {};
+
+            FIELDS_IN_ORDER.forEach(field => {
+                allValues[field] = new Set();
+            });
+
+            for (let fileObj of currentFiles) {
+                try {
+                    const text = await fileObj.file.text();
+                    const metadata = JSON.parse(text);
+
+                    FIELDS_IN_ORDER.forEach(field => {
+                        const val = getNestedValue(metadata, field);
+
+                        if (val !== undefined && val !== null) {
+                            allValues[field].add(String(val));
+                        }
+                    });
+                } catch (e) {
+                    console.error("Error reading file:", e);
+                }
+            }
+
+            FIELDS_IN_ORDER.forEach(field => {
+                const inputElement = document.getElementById(field);
+                const valuesSet = allValues[field];
+
+                if (valuesSet.size === 0) {
+                    inputElement.value = '';
+                } else if (valuesSet.size === 1) {
+                    inputElement.value = Array.from(valuesSet)[0];
+                } else {
+                    inputElement.value = Array.from(valuesSet).sort().join(';\n');
+                }
+            });
+
+            markDirty(false);
+        }
+
+        document.getElementById('applyBtn').addEventListener('click', async () => {
+            if (currentFiles.length === 0) return;
+
+            let updates = {};
+
+            FIELDS_IN_ORDER.forEach(field => {
+                const val = document.getElementById(field).value.trim();
+
+                if (val) {
+                    updates[field] = val;
+                }
+            });
+
+            if (!confirm(`Overwrite ${currentFiles.length} file(s)?`)) return;
+
+            let writeFailuresDetected = false;
+
+            for (let fileObj of currentFiles) {
+                try {
+                    const text = await fileObj.file.text();
+                    let metadata = JSON.parse(text);
+
+                    Object.keys(updates).forEach(field => {
+                        setNestedValue(metadata, field, updates[field]);
+                    });
+
+                    const updatedText = stringifyMetadata(metadata, 4);
+
+                    if (fileObj.handle) {
+                        const writable = await fileObj.handle.createWritable();
+                        await writable.write(updatedText);
+                        await writable.close();
+
+                        fileObj.file = await fileObj.handle.getFile();
+                    } else {
+                        const blob = new Blob([updatedText], {
+                            type: "application/json"
+                        });
+
+                        fileObj.file = blob;
+                        writeFailuresDetected = true;
+                    }
+                } catch (e) {
+                    console.error("Mutation update exception triggered:", e);
+                }
+            }
+
+            if (writeFailuresDetected) {
+                alert("Notice: Changes saved in memory! Direct sandboxed file write permission was restricted by the browser.");
+            } else {
+                alert(`Successfully updated ${currentFiles.length} file(s).`);
+            }
+
+            markDirty(false);
+            await loadMultipleMetadata();
+        });
+
+        function getNestedValue(obj, path) {
+            return path.split('.').reduce((acc, part) => {
+                if (acc === undefined || acc === null) return undefined;
+                return acc[part];
+            }, obj);
+        }
+
+        function setNestedValue(obj, path, value) {
+            const parts = path.split('.');
+            const last = parts.pop();
+
+            const target = parts.reduce((acc, part) => {
+                if (!acc[part] || typeof acc[part] !== 'object') {
+                    acc[part] = {};
+                }
+
+                return acc[part];
+            }, obj);
+
+            target[last] = value;
+        }
+
+        function stringifyMetadata(value, indentSize = 4) {
+            const indentUnit = " ".repeat(indentSize);
+
+            function serialize(v, path, depth) {
+                if (v === null) {
+                    return "null";
+                }
+
+                if (typeof v === "number") {
+                    if (!Number.isFinite(v)) {
+                        return "null";
+                    }
+
+                    if (FORCE_FLOAT_PATHS.has(path) && Number.isInteger(v)) {
+                        return v.toFixed(1);
+                    }
+
+                    return String(v);
+                }
+
+                if (typeof v === "boolean") {
+                    return v ? "true" : "false";
+                }
+
+                if (typeof v === "string") {
+                    return JSON.stringify(v);
+                }
+
+                if (Array.isArray(v)) {
+                    if (v.length === 0) {
+                        return "[]";
+                    }
+
+                    const items = v.map((item, index) => {
+                        const childPath = `${path}[${index}]`;
+
+                        return `${indentUnit.repeat(depth + 1)}${serialize(item, childPath, depth + 1)}`;
+                    });
+
+                    return `[\n${items.join(",\n")}\n${indentUnit.repeat(depth)}]`;
+                }
+
+                if (typeof v === "object") {
+                    const keys = Object.keys(v);
+
+                    if (keys.length === 0) {
+                        return "{}";
+                    }
+
+                    const props = keys.map(key => {
+                        const childPath = path ? `${path}.${key}` : key;
+
+                        return `${indentUnit.repeat(depth + 1)}${JSON.stringify(key)}: ${serialize(v[key], childPath, depth + 1)}`;
+                    });
+
+                    return `{\n${props.join(",\n")}\n${indentUnit.repeat(depth)}}`;
+                }
+
+                return "null";
+            }
+
+            return serialize(value, "", 0);
+        }
+
+        function clearInputs() {
+            inputs.forEach(input => {
+                input.value = '';
+            });
+        }
+
+        function markDirty(dirtyState) {
+            isDirty = dirtyState;
+            updateApplyButtonState();
+        }
+
+        function updateApplyButtonState() {
+            applyBtn.disabled = !(isDirty && currentFiles.length > 0);
+        }
+
+        document.getElementById('removeSelectedBtn').addEventListener('click', () => {
+            loadedItems = loadedItems.filter((_, idx) => !selectedItems.includes(idx));
+            selectedItems = [];
+            currentFiles = [];
+
+            clearInputs();
+            markDirty(false);
+            updateUI();
+        });
+
+        document.getElementById('removeAllBtn').addEventListener('click', () => {
+            loadedItems = [];
+            selectedItems = [];
+            currentFiles = [];
+
+            clearInputs();
+            markDirty(false);
+            updateUI();
+        });
+
+        updateUI();
+    </script>
+</body>
+</html>
